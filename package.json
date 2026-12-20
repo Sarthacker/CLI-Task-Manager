@@ -5,6 +5,7 @@
     "task": "./app.js"
   },
   "dependencies": {
+    "app.js": "^0.0.21",
     "chalk": "^4.1.2"
   }
 }

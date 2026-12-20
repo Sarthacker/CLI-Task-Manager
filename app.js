@@ -3,11 +3,13 @@
 // Get arguments (first two are 'node' and 'app.js')
 const args = process.argv.slice(2);
 const fs=require('fs');
+const path = require('node:path');
+const dataPath = path.join(__dirname, 'data.json');
 
-if (!fs.existsSync("data.json")) {
-  fs.writeFileSync("data.json", "[]");
+if (!fs.existsSync(dataPath)) {
+  fs.writeFileSync(dataPath, "[]");
 }
-const stats = fs.statSync("data.json");
+const stats = fs.statSync(dataPath);
 const chalk=require('chalk');
 
 const color_text=(color,text)=>{
@@ -37,11 +39,14 @@ let rawData;
 let data=[];
 let id;
 if(stats.size!=0){
-  rawData = fs.readFileSync("data.json");
+  rawData = fs.readFileSync(dataPath);
   data = JSON.parse(rawData);
-  id=data.length+1;
+  for(let task in data){
+    id=Math.max(id || 0, data[task].id + 1);
+  }
 }
 else id=1;
+if(id===undefined) id=1;
 
 
 const operation = args[0]; // add, update, delete, list
@@ -67,9 +72,19 @@ if(operation=="add"){
       updatedAt:null
     };
     data1.push(tasks);
-    fs.writeFileSync("data.json",JSON.stringify(data1,null,2));
+    fs.writeFileSync(dataPath,JSON.stringify(data1,null,2));
     console.log("Task added successfully! Task Id:",id);
     id++;
+  }
+  let listTasks=[];
+  for(let tasks of data) listTasks.push([tasks.id,tasks.task,tasks.status,tasks.priority]);
+  for(let i of listTasks){
+    let color;
+    if(i[2]=="done") color="green";
+    else if(i[3]=="high") color="redBright";
+    else if(i[3]=="medium") color="yellow";
+    else if(i[3]=="low") color="cyan"
+    color_text(color,i);
   }
 }
 else if(operation=="delete"){
@@ -84,8 +99,18 @@ else if(operation=="delete"){
   }
   else{
     data = data.filter(task => task.id !== idToDelete);
-    fs.writeFileSync("data.json", JSON.stringify(data, null, 2));
+    fs.writeFileSync(dataPath, JSON.stringify(data, null, 2));
     console.log("Deleted task with id",idToDelete);
+  }
+  let listTasks=[];
+  for(let tasks of data) listTasks.push([tasks.id,tasks.task,tasks.status,tasks.priority]);
+  for(let i of listTasks){
+    let color;
+    if(i[2]=="done") color="green";
+    else if(i[3]=="high") color="redBright";
+    else if(i[3]=="medium") color="yellow";
+    else if(i[3]=="low") color="cyan"
+    color_text(color,i);
   }
 }
 else if(operation=="update"){
@@ -110,7 +135,7 @@ else if(operation=="update"){
     return task;
   });
   if(updated){
-    fs.writeFileSync("data.json", JSON.stringify(data, null, 2)); 
+    fs.writeFileSync(dataPath, JSON.stringify(data, null, 2));
     console.log("Data updated successfully for task id",idToUpdate);
   }
   else console.log("No such id found in the data!!");
@@ -174,7 +199,7 @@ else if(operation=="done"){
       return task;
     });
     if(updated){
-      fs.writeFileSync("data.json", JSON.stringify(data, null, 2)); 
+      fs.writeFileSync(dataPath, JSON.stringify(data, null, 2));
       console.log("Task with task id",task_id,"completed successfully!!");
     }
     else console.log("No such id found in the data!!");
@@ -196,7 +221,7 @@ else if(operation=="todo"){
       return task;
     });
     if(updated){
-      fs.writeFileSync("data.json", JSON.stringify(data, null, 2)); 
+      fs.writeFileSync(dataPath, JSON.stringify(data, null, 2));
       console.log("Status of the task with task id",task_id,"has been changed!!");
     }
     else console.log("No such id found in the data!!");
